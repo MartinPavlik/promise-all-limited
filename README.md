@@ -67,3 +67,6 @@ results.forEach((result, index) => {
 ```
 
 A failed job does not reject the returned promise. Always check the results for `rejected`, or the errors are lost.
+
+## Sponsor
+This package is sponsored by [ScreenManager - digital signage platform](https://screenmanager.tech).
