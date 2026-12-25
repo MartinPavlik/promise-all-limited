@@ -50,5 +50,23 @@ try {
 ```
 or any way you prefer.
 
+## Run all jobs, also after an error
+
+Use `promiseAllSettledLimited` when the jobs do not need each other. It is `Promise.allSettled` with a parallel limit: it runs all jobs and returns one result for each job, in the same order.
+
+```ts
+import { promiseAllSettledLimited } from '@satankebab/promise-all-limited';
+
+const results = await promiseAllSettledLimited(2, jobs)
+
+results.forEach((result, index) => {
+  if (result.status === 'rejected') {
+    console.error(urlsToFetch[index], result.reason)
+  }
+})
+```
+
+A failed job does not reject the returned promise. Always check the results for `rejected`, or the errors are lost.
+
 ## Sponsor
 This package is sponsored by [ScreenManager - digital signage platform](https://screenmanager.tech).
