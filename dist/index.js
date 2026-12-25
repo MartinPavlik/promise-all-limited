@@ -36,14 +36,14 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
 };
 exports.__esModule = true;
-exports.promiseAllLimited = void 0;
+exports.promiseAllSettledLimited = exports.promiseAllLimited = void 0;
 function promiseAllLimited() {
     var args = [];
     for (var _i = 0; _i < arguments.length; _i++) {
         args[_i] = arguments[_i];
     }
     return __awaiter(this, void 0, void 0, function () {
-        var limit, promiseCreators, workers, results, i, run;
+        var limit, promiseCreators, workers, results, i, hasFailed, run;
         var _this = this;
         return __generator(this, function (_a) {
             switch (_a.label) {
@@ -53,24 +53,38 @@ function promiseAllLimited() {
                     workers = new Array(limit).fill(0).map(function (_, i) { return i; });
                     results = [];
                     i = 0;
+                    hasFailed = false;
                     run = function () { return __awaiter(_this, void 0, void 0, function () {
-                        var runIndex, promiseCreator, result;
-                        return __generator(this, function (_a) {
-                            switch (_a.label) {
+                        var runIndex, promiseCreator, _a, _b, error_1;
+                        return __generator(this, function (_c) {
+                            switch (_c.label) {
                                 case 0:
+                                    // The other workers must not start new jobs after the returned promise rejects.
+                                    if (hasFailed) {
+                                        return [2 /*return*/];
+                                    }
                                     runIndex = i;
                                     promiseCreator = promiseCreators[runIndex];
                                     i++;
                                     if (!promiseCreator) {
                                         return [2 /*return*/, Promise.resolve()];
                                     }
-                                    return [4 /*yield*/, promiseCreator()];
+                                    _c.label = 1;
                                 case 1:
-                                    result = _a.sent();
-                                    results[runIndex] = result;
-                                    return [4 /*yield*/, run()];
+                                    _c.trys.push([1, 3, , 4]);
+                                    _a = results;
+                                    _b = runIndex;
+                                    return [4 /*yield*/, promiseCreator()];
                                 case 2:
-                                    _a.sent();
+                                    _a[_b] = _c.sent();
+                                    return [3 /*break*/, 4];
+                                case 3:
+                                    error_1 = _c.sent();
+                                    hasFailed = true;
+                                    throw error_1;
+                                case 4: return [4 /*yield*/, run()];
+                                case 5:
+                                    _c.sent();
                                     return [2 /*return*/];
                             }
                         });
@@ -84,3 +98,24 @@ function promiseAllLimited() {
     });
 }
 exports.promiseAllLimited = promiseAllLimited;
+function promiseAllSettledLimited(limit, promiseCreators) {
+    var _this = this;
+    return promiseAllLimited(limit, promiseCreators.map(function (promiseCreator) { return function () { return __awaiter(_this, void 0, void 0, function () {
+        var reason_1;
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 2, , 3]);
+                    _a = { status: 'fulfilled' };
+                    return [4 /*yield*/, promiseCreator()];
+                case 1: return [2 /*return*/, (_a.value = _b.sent(), _a)];
+                case 2:
+                    reason_1 = _b.sent();
+                    return [2 /*return*/, { status: 'rejected', reason: reason_1 }];
+                case 3: return [2 /*return*/];
+            }
+        });
+    }); }; }));
+}
+exports.promiseAllSettledLimited = promiseAllSettledLimited;

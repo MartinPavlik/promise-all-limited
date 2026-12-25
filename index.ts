@@ -83,20 +83,58 @@ export async function promiseAllLimited(...args: any[])  {
   const workers = new Array(limit).fill(0).map((_, i) => i);
   const results = [];
   let i = 0;
+  let hasFailed = false;
   
   const run = async () => {
+    // The other workers must not start new jobs after the returned promise rejects.
+    if (hasFailed) {
+      return;
+    }
     const runIndex = i;
     const promiseCreator = promiseCreators[runIndex];
     i++;
     if (!promiseCreator) {
       return Promise.resolve();
     }
-    const result = await promiseCreator();
-    results[runIndex] = result;
+    try {
+      results[runIndex] = await promiseCreator();
+    } catch (error) {
+      hasFailed = true;
+      throw error;
+    }
     await run();
   }
   
   await Promise.all(workers.map(run));
   
   return results;
+}
+
+export type SettledResult<T> =
+  | { status: 'fulfilled'; value: T }
+  | { status: 'rejected'; reason: any };
+
+/**
+ * Like `Promise.allSettled` with a limit: runs all jobs, also after a job fails.
+ * A failed job does not reject the returned promise, so check the results for `rejected`.
+ */
+export function promiseAllSettledLimited<T extends unknown[] | []>(
+  limit: number,
+  promiseCreators: { [K in keyof T]: PromiseCreator<T[K]> },
+): Promise<{ [K in keyof T]: SettledResult<T[K]> }>;
+
+export function promiseAllSettledLimited(
+  limit: number,
+  promiseCreators: any,
+): Promise<any> {
+  return promiseAllLimited(
+    limit,
+    (promiseCreators as PromiseCreator<unknown>[]).map(promiseCreator => async (): Promise<SettledResult<unknown>> => {
+      try {
+        return { status: 'fulfilled', value: await promiseCreator() };
+      } catch (reason) {
+        return { status: 'rejected', reason };
+      }
+    }),
+  );
 }
